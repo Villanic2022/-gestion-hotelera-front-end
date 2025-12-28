@@ -163,6 +163,30 @@ export default function TiposHabitacionPage() {
                     </button>
                 </div>
 
+                {/* Banner Informativo */}
+                <div style={{
+                    backgroundColor: '#eff6ff',
+                    border: '2px solid #3b82f6',
+                    borderRadius: '12px',
+                    padding: '16px 20px',
+                    marginBottom: '20px',
+                    display: 'flex',
+                    gap: '12px',
+                    alignItems: 'start'
+                }}>
+                    <div style={{ fontSize: '24px', flexShrink: 0 }}>💡</div>
+                    <div style={{ flex: 1 }}>
+                        <h3 style={{ margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600', color: '#1e40af' }}>
+                            ¿Qué es un Tipo de Habitación?
+                        </h3>
+                        <p style={{ margin: 0, fontSize: '14px', color: '#1e3a8a', lineHeight: '1.5' }}>
+                            Es como una <strong>"receta" o "plantilla"</strong>. Define las características comunes de varias habitaciones:
+                            nombre (ej: Suite VIP), capacidad (4 personas), precio base.
+                            <strong>Lo creas una vez</strong>, y luego asignas este tipo a múltiples habitaciones físicas (101, 102, 103...).
+                        </p>
+                    </div>
+                </div>
+
                 {/* Error */}
                 {error && (
                     <div className="dashboard-error" style={{ marginBottom: '20px' }}>

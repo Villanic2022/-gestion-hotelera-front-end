@@ -652,13 +652,15 @@ export default function DashboardPage() {
                                         }} className="crud-form-select" disabled={!hotelId}>
                                             <option value="">Ver todas las habitaciones</option>
                                             {hotelId && (habitaciones || []).filter(h => h.hotelId === parseInt(hotelId)).map((h) => {
-                                                // Buscar el tipo de habitación completo
+                                                // Buscar el tipo de habitación para obtener la capacidad
                                                 const tipoHab = tiposHabitacion.find(t => t.id === h.tipoHabitacionId);
-                                                const nombreTipo = tipoHab?.nombre || h.tipoHabitacion?.nombre || 'Cabaña';
-                                                console.log(`Habitación ${h.numero}: tipoHabitacionId=${h.tipoHabitacionId}, tipoEncontrado=${tipoHab?.nombre}, nombreFinal=${nombreTipo}`);
+                                                // El backend puede devolver capacidadMax o capacidad
+                                                const capacidadBase = tipoHab?.capacidadMax || tipoHab?.capacidad || 2;
+                                                const numeroHab = h.numero || h.codigo || h.id;
+                                                const etiqueta = `Hab ${numeroHab} - Base ${capacidadBase} persona${capacidadBase !== 1 ? 's' : ''}`;
                                                 return (
                                                     <option key={h.id} value={h.id}>
-                                                        {nombreTipo} {h.numero || h.codigo || h.id}
+                                                        {etiqueta}
                                                     </option>
                                                 );
                                             })}

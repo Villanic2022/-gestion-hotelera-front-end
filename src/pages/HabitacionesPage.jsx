@@ -8,7 +8,7 @@ import {
     eliminarHabitacion,
 } from "../api/habitaciones";
 import { getHoteles } from "../api/hoteles";
-import { getTiposHabitacion } from "../api/tipohabitacion";
+import { getTiposHabitacion, crearTipoHabitacion } from "../api/tipohabitacion";
 import { useToast } from "../context/ToastContext";
 import "../styles/crud.css";
 
@@ -20,6 +20,13 @@ export default function HabitacionesPage() {
     const [error, setError] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
     const [showModal, setShowModal] = useState(false);
+
+    // Estados para creación rápida de tipo
+    const [showQuickTipoModal, setShowQuickTipoModal] = useState(false);
+    const [nuevoTipoNombre, setNuevoTipoNombre] = useState("");
+    const [nuevoTipoCapacidad, setNuevoTipoCapacidad] = useState(2);
+    const [nuevoTipoPrecio, setNuevoTipoPrecio] = useState("");
+    const [creandoTipoRapido, setCreandoTipoRapido] = useState(false);
 
     const [hoteles, setHoteles] = useState([]);
     const [tiposHabitacion, setTiposHabitacion] = useState([]);
@@ -143,6 +150,49 @@ export default function HabitacionesPage() {
         }
     }
 
+    // Función para crear tipo rápido
+    async function handleCrearTipoRapido(e) {
+        e.preventDefault();
+
+        if (!hotelId) {
+            showToast("Selecciona un hotel primero", "error");
+            return;
+        }
+
+        setCreandoTipoRapido(true);
+
+        const payload = {
+            hotelId: Number(hotelId),
+            nombre: nuevoTipoNombre,
+            capacidad: Number(nuevoTipoCapacidad),
+            precioNoche: nuevoTipoPrecio ? Number(nuevoTipoPrecio) : 0,
+            activo: true,
+            capacidadMax: Number(nuevoTipoCapacidad),
+        };
+
+        try {
+            const tipoCreado = await crearTipoHabitacion(payload);
+            showToast("Tipo creado exitosamente", "success");
+
+            // Recargar tipos
+            await cargarMaestros();
+
+            // Seleccionar automáticamente el tipo recién creado
+            setTipoHabitacionId(String(tipoCreado.id));
+
+            // Cerrar mini-modal y limpiar
+            setShowQuickTipoModal(false);
+            setNuevoTipoNombre("");
+            setNuevoTipoCapacidad(2);
+            setNuevoTipoPrecio("");
+        } catch (err) {
+            console.error(err);
+            showToast("Error al crear tipo", "error");
+        } finally {
+            setCreandoTipoRapido(false);
+        }
+    }
+
     // Filtrar
     const habitacionesFiltradas = (habitaciones || []).filter(h =>
         (h.codigo || "").toLowerCase().includes(searchTerm.toLowerCase())
@@ -182,6 +232,31 @@ export default function HabitacionesPage() {
                         <span>➕</span>
                         Nueva Habitación
                     </button>
+                </div>
+
+                {/* Banner Informativo */}
+                <div style={{
+                    backgroundColor: '#f0fdf4',
+                    border: '2px solid #22c55e',
+                    borderRadius: '12px',
+                    padding: '16px 20px',
+                    marginBottom: '20px',
+                    display: 'flex',
+                    gap: '12px',
+                    alignItems: 'start'
+                }}>
+                    <div style={{ fontSize: '24px', flexShrink: 0 }}>🏠</div>
+                    <div style={{ flex: 1 }}>
+                        <h3 style={{ margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600', color: '#15803d' }}>
+                            ¿Qué es una Habitación?
+                        </h3>
+                        <p style={{ margin: 0, fontSize: '14px', color: '#166534', lineHeight: '1.5' }}>
+                            Es la <strong>unidad física específica</strong> (ej: Habitación 101, 102...).
+                            Cada habitación tiene un código único, piso, estado (disponible/ocupada), y está basada en un
+                            <strong>Tipo de Habitación</strong> (que define su capacidad y precio).
+                            Si no encuentras el tipo, usa el botón <strong>"+ Crear Tipo"</strong> para crearlo al instante.
+                        </p>
+                    </div>
                 </div>
 
                 {/* Error */}
@@ -311,19 +386,39 @@ export default function HabitacionesPage() {
                                             </select>
                                         </div>
 
-                                        <div className="crud-form-group">
+                                        <div className="crud-form-group" style={{ gridColumn: '1 / -1' }}>
                                             <label className="crud-form-label">Tipo de Habitación *</label>
-                                            <select
-                                                value={tipoHabitacionId}
-                                                onChange={(e) => setTipoHabitacionId(e.target.value)}
-                                                required
-                                                className="crud-form-select"
-                                            >
-                                                <option value="">Selecciona un tipo</option>
-                                                {tiposHabitacion.map(t => (
-                                                    <option key={t.id} value={t.id}>{t.nombre}</option>
-                                                ))}
-                                            </select>
+                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                <select
+                                                    value={tipoHabitacionId}
+                                                    onChange={(e) => setTipoHabitacionId(e.target.value)}
+                                                    required
+                                                    className="crud-form-select"
+                                                    style={{ flex: 1 }}
+                                                >
+                                                    <option value="">Selecciona un tipo</option>
+                                                    {tiposHabitacion
+                                                        .filter(t => !hotelId || t.hotelId === Number(hotelId))
+                                                        .map(t => (
+                                                            <option key={t.id} value={t.id}>{t.nombre}</option>
+                                                        ))
+                                                    }
+                                                </select>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowQuickTipoModal(true)}
+                                                    disabled={!hotelId}
+                                                    className="crud-btn-new"
+                                                    style={{
+                                                        padding: '0 16px',
+                                                        whiteSpace: 'nowrap',
+                                                        fontSize: '14px'
+                                                    }}
+                                                    title={!hotelId ? "Selecciona un hotel primero" : "Crear tipo rápido"}
+                                                >
+                                                    + Crear Tipo
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div className="crud-form-group">
@@ -383,6 +478,105 @@ export default function HabitacionesPage() {
                                     </button>
                                     <button type="submit" className="crud-btn-submit" disabled={saving}>
                                         {saving ? 'Guardando...' : editingId === null ? 'Crear' : 'Guardar'}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* Mini-Modal para crear tipo rápido - FUERA del modal principal */}
+                {showQuickTipoModal && (
+                    <div
+                        className="crud-modal-overlay"
+                        style={{
+                            zIndex: 10001,
+                            backgroundColor: 'rgba(0, 0, 0, 0.6)'
+                        }}
+                        onClick={() => setShowQuickTipoModal(false)}
+                    >
+                        <div
+                            className="crud-modal"
+                            style={{ maxWidth: '450px' }}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="crud-modal-header">
+                                <h2 className="crud-modal-title">⚡ Crear Tipo Rápido</h2>
+                                <button
+                                    className="crud-modal-close"
+                                    onClick={() => setShowQuickTipoModal(false)}
+                                >
+                                    ×
+                                </button>
+                            </div>
+
+                            <form onSubmit={handleCrearTipoRapido}>
+                                <div className="crud-modal-body">
+                                    <div className="crud-form-group">
+                                        <label className="crud-form-label">Nombre del Tipo *</label>
+                                        <input
+                                            type="text"
+                                            value={nuevoTipoNombre}
+                                            onChange={(e) => setNuevoTipoNombre(e.target.value)}
+                                            required
+                                            className="crud-form-input"
+                                            placeholder="Ej: Suite Premium"
+                                            autoFocus
+                                        />
+                                    </div>
+
+                                    <div className="crud-form-group">
+                                        <label className="crud-form-label">Capacidad *</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            value={nuevoTipoCapacidad}
+                                            onChange={(e) => setNuevoTipoCapacidad(e.target.value)}
+                                            required
+                                            className="crud-form-input"
+                                        />
+                                    </div>
+
+                                    <div className="crud-form-group">
+                                        <label className="crud-form-label">Precio por noche</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={nuevoTipoPrecio}
+                                            onChange={(e) => setNuevoTipoPrecio(e.target.value)}
+                                            className="crud-form-input"
+                                            placeholder="Opcional"
+                                        />
+                                    </div>
+
+                                    <div style={{
+                                        padding: '12px',
+                                        backgroundColor: '#eff6ff',
+                                        borderRadius: '8px',
+                                        border: '1px solid #3b82f6',
+                                        fontSize: '14px',
+                                        color: '#1e40af'
+                                    }}>
+                                        💡 <strong>Tip:</strong> El tipo se creará para el hotel seleccionado y se seleccionará automáticamente.
+                                    </div>
+                                </div>
+
+                                <div className="crud-modal-footer">
+                                    <button
+                                        type="button"
+                                        className="crud-btn-cancel"
+                                        onClick={() => setShowQuickTipoModal(false)}
+                                        disabled={creandoTipoRapido}
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="crud-btn-submit"
+                                        disabled={creandoTipoRapido}
+                                    >
+                                        {creandoTipoRapido ? 'Creando...' : 'Crear Tipo'}
                                     </button>
                                 </div>
                             </form>
